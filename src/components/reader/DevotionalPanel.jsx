@@ -4,6 +4,7 @@ import { Sparkles, Loader2, X } from "lucide-react";
 import { useLang } from "@/lib/LanguageContext";
 import { getTranslationLang, translateVerseRef } from "@/lib/bibleData";
 import { generateMoodDevotional } from "@/lib/reflectionGenerator";
+import { FALLBACK_EXTRA, MOOD_LABELS_EXTRA } from "@/lib/devotionalFallbackExtra";
 
 const MOOD_CONTEXT = {
   seeking: "seeking direction and clarity from God",
@@ -40,7 +41,13 @@ export default function DevotionalPanel({ book, chapter, verseRef, verseText, tr
   const contentLang = getTranslationLang(translation);
   const displayRef = translateVerseRef(verseRef, contentLang);
 
-  const moods = isEs ? [
+  const extraLabels = MOOD_LABELS_EXTRA[lang];
+  const moods = extraLabels ? [
+    { id: "seeking", label: extraLabels.seeking, emoji: "🔍" },
+    { id: "struggling", label: extraLabels.struggling, emoji: "💔" },
+    { id: "grateful", label: extraLabels.grateful, emoji: "🙏" },
+    { id: "questioning", label: extraLabels.questioning, emoji: "❓" },
+  ] : isEs ? [
     { id: "seeking", label: "Buscando", emoji: "🔍" },
     { id: "struggling", label: "Luchando", emoji: "💔" },
     { id: "grateful", label: "Agradecido", emoji: "🙏" },
@@ -73,7 +80,7 @@ export default function DevotionalPanel({ book, chapter, verseRef, verseText, tr
     } catch (err) {
       console.error("DevotionalPanel generation failed:", err);
       // Graceful static templated fallback — never a bare error string.
-      setDevotional(FALLBACK[isEs ? "es" : "en"][userMood]);
+      setDevotional((FALLBACK[lang] || FALLBACK_EXTRA[lang] || FALLBACK.en)[userMood]);
       // TEMP debug: show the true error so the next live test reveals the real cause.
       setDebugError(err?.message || String(err));
     } finally {
