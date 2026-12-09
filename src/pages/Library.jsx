@@ -20,6 +20,7 @@ import useSmoothNavigate from "@/hooks/useSmoothNavigate";
 import { usePullToRefresh } from "@/lib/pullRefresh";
 import { LoadingState, EmptyState } from "@/components/ui/states";
 import { useLang } from "@/lib/LanguageContext";
+import { aiLangInstruction } from "@/lib/aiLanguage";
 
 const HIGHLIGHT_COLOR_HEX = {
   yellow: "#fbbf24", cyan: "#00e5ff", purple: "#a78bfa",
@@ -27,7 +28,7 @@ const HIGHLIGHT_COLOR_HEX = {
 };
 
 export default function Library() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   // The open tab lives in the URL (/library/notes) so back pops it.
   const { tab } = useParams();
   const navigate = useSmoothNavigate();
@@ -169,7 +170,7 @@ export default function Library() {
     setHlDevotional({ ref: hl.verse_ref, text: null });
     try {
       const res = await base44.integrations.Core.InvokeLLM({
-        prompt: `Write a short, personal devotional for the Bible verse "${hl.verse_ref}". Include: 1) A warm 2-sentence reflection, 2) A short first-person prayer, 3) One practical "living it today" application. Be intimate, not generic. Format with clear sections.`,
+        prompt: `${aiLangInstruction(lang)} Write a short, personal devotional for the Bible verse "${hl.verse_ref}". Include: 1) A warm 2-sentence reflection, 2) A short first-person prayer, 3) One practical "living it today" application. Be intimate, not generic. Format with clear sections.`,
       });
       // InvokeLLM returns a string when no response_json_schema is given
       setHlDevotional({ ref: hl.verse_ref, text: typeof res === "string" ? res : (res?.text || String(res)) });

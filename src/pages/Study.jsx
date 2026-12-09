@@ -27,9 +27,11 @@ const TOPICAL_TAGS_ES = [
   "Espíritu Santo", "Jesús", "vida eterna", "adoración", "servicio", "sufrimiento",
 ];
 
+import { aiLangInstruction } from "@/lib/aiLanguage";
+
 export default function Study() {
   const { t, lang } = useLang();
-  const langInstruction = lang === "es" ? "Respond entirely in Spanish." : "Respond in English.";
+  const langInstruction = aiLangInstruction(lang);
   const TOPICAL_TAGS = lang === "es" ? TOPICAL_TAGS_ES : TOPICAL_TAGS_EN;
   const TAB_LABELS = lang === "es" ? TAB_LABELS_ES : TAB_LABELS_EN;
   const STYLE_RULE = lang === "es"

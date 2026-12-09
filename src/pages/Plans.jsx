@@ -194,7 +194,7 @@ export default function Plans() {
     setGenDevo(null);
     try {
       const res = await base44.functions.invoke("generateDevotional", {
-        verse_ref: day.verses[0], category: activePlan.category
+        verse_ref: day.verses[0], category: activePlan.category, language: lang
       });
       setGenDevo(res.data?.devotional || null);
     } finally {

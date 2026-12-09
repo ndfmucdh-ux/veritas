@@ -26,7 +26,7 @@ export default function DiscoverVerseCard({ verse, index, onGenerateDevotional, 
           {devotionalLabel}
         </button>
         <a
-          href={`/read?book=${verse.ref.split(' ').slice(0,-1).join(' ')}&chapter=${verse.ref.split(' ').pop()?.split(':')[0]}`}
+          href={`/read?book=${(verse.enRef || verse.ref).split(' ').slice(0,-1).join(' ')}&chapter=${(verse.enRef || verse.ref).split(' ').pop()?.split(':')[0]}`}
           className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-cyan/10 text-cyan hover:bg-cyan/20 transition-colors"
         >
           <BookOpen className="w-3 h-3" />

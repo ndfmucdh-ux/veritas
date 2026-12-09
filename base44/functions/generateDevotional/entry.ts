@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { LANG_NAME } from '../../shared/bibleLocale.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -6,7 +7,9 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { topic, category, verse_ref } = await req.json();
+    const { topic, category, verse_ref, language = 'en' } = await req.json();
+    const langName = LANG_NAME[language] || 'English';
+    const LANG_RULE = `Write EVERYTHING in ${langName}: title, key verse reference (with the book name in ${langName}), the verse text in a standard ${langName} Bible wording, reflection, insights, application and prayer. Do not use English unless ${langName} is English.`;
 
     const STYLE_RULE = `Important style rules: In all your narrative text (reflections, insights, applications, prayers), always use "Father" instead of "God" or "Dios", and always refer to the Bible as "Sacred Scriptures" (or "Sagradas Escrituras" in Spanish) instead of "Bible" or "Biblia". Exception: when quoting or referencing a direct Bible verse citation (e.g. "John 3:16"), keep the original wording of the verse text itself unchanged.`;
 
@@ -19,7 +22,7 @@ Deno.serve(async (req) => {
          Make it warm, personal, and biblically grounded. ${STYLE_RULE}`;
 
     const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
-      prompt,
+      prompt: `${LANG_RULE}\n\n${prompt}\n\n${LANG_RULE}`,
       response_json_schema: {
         type: "object",
         properties: {

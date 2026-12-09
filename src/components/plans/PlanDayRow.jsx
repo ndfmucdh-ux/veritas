@@ -6,7 +6,7 @@ import { useLang } from "@/lib/LanguageContext";
 
 // One daily reading: small day pill, title, passages, completion check. Tap to expand.
 export default function PlanDayRow({ day, done, category, onComplete, open, onToggle, onNext }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [devo, setDevo] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -16,7 +16,7 @@ export default function PlanDayRow({ day, done, category, onComplete, open, onTo
   const generate = async () => {
     setLoading(true);
     try {
-      const res = await base44.functions.invoke("generateDevotional", { verse_ref: first, category });
+      const res = await base44.functions.invoke("generateDevotional", { verse_ref: first, category, language: lang });
       setDevo(res.data?.devotional || null);
     } finally {
       setLoading(false);

@@ -2,8 +2,10 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Sparkles, Loader2, RefreshCw } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useLang } from "@/lib/LanguageContext";
 
 export default function PersonalizedDevotionalPanel() {
+  const { lang } = useLang();
   const [devotional, setDevotional] = useState(null);
   const [booksAnalyzed, setBooksAnalyzed] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -44,6 +46,7 @@ export default function PersonalizedDevotionalPanel() {
       const response = await base44.functions.invoke("generatePersonalizedDevotional", {
         recentlyReadBooks: recentBooks,
         lastNDays: 7,
+        language: lang,
       });
 
       if (response.data?.devotional) {

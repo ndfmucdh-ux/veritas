@@ -123,6 +123,7 @@ function VerseRow({
       const res = await base44.functions.invoke("getVerseReflection", {
         verseRef: `${book} ${chapter}:${verseNum} ${translation}`,
         verseText: text,
+        language: localStorage.getItem("veritas_lang") || "en",
       });
       setReflection(res.data);
     } catch {}

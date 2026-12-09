@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { useLang } from "@/lib/LanguageContext";
 import DiscoverCategoryFilter from "@/components/discover/DiscoverCategoryFilter.jsx";
 import DiscoverVerseCard from "@/components/discover/DiscoverVerseCard.jsx";
+import useLocalizedVerses from "@/hooks/useLocalizedVerses";
 import DiscoverDevotionalPanel from "@/components/discover/DiscoverDevotionalPanel.jsx";
 
 // CATEGORIES built inside component using t/lang — see component body
@@ -59,7 +60,8 @@ export default function Discover() {
   const [loadingDevo, setLoadingDevo] = useState(false);
   const [selectedVerse, setSelectedVerse] = useState(null);
 
-  const verses = CATEGORY_VERSES[category] || CATEGORY_VERSES.general;
+  const baseVerses = CATEGORY_VERSES[category] || CATEGORY_VERSES.general;
+  const verses = useLocalizedVerses(baseVerses, lang, `discover_${category}`);
 
   const generateDevotional = async (verseRef) => {
     setLoadingDevo(true);
@@ -67,7 +69,7 @@ export default function Discover() {
     setDevotional(null);
     try {
       const res = await base44.functions.invoke("generateDevotional", {
-        verse_ref: verseRef, category
+        verse_ref: verseRef, category, language: lang
       });
       setDevotional(res.data.devotional);
     } catch (e) {
@@ -100,11 +102,11 @@ export default function Discover() {
       {/* Verses Grid */}
       <div className="space-y-3 mb-8">
         <h3 className="text-xs font-cinzel tracking-widest text-muted-foreground uppercase">
-          {CATEGORIES.find(c => c.id === category)?.label} {lang === "es" ? "Versículos" : "Verses"}
+          {CATEGORIES.find(c => c.id === category)?.label} {({ es: "Versículos", fr: "Versets", pt: "Versículos", de: "Verse" })[lang] || "Verses"}
         </h3>
         {verses.map((v, i) => (
           <DiscoverVerseCard
-            key={v.ref}
+            key={v.enRef || v.ref}
             verse={v}
             index={i}
             onGenerateDevotional={generateDevotional}

@@ -63,6 +63,8 @@ When the user's Prayer Journal or Study Notes are provided to you, USE THEM to g
 - End with a gentle question or invitation to go deeper when appropriate
 - Never end abruptly — always close with warmth`;
 
+import { aiLangInstruction } from "@/lib/aiLanguage";
+
 export default function VirtualAssistant({ onClose }) {
   const [messages, setMessages] = useState(null); // null = loading context
   const [input, setInput] = useState("");
@@ -233,7 +235,7 @@ export default function VirtualAssistant({ onClose }) {
         : "";
       const history = newMessages.map(m => `${m.role === "user" ? "User" : "Veritas Guide"}: ${m.content}`).join("\n\n");
       const res = await base44.integrations.Core.InvokeLLM({
-        prompt: `${SYSTEM_PROMPT}${contextBlock}${storedContext}\n\n---\nConversation:\n${history}\n\nVeritas Guide:`,
+        prompt: `${aiLangInstruction(localStorage.getItem("veritas_lang") || "en")} (Reply in the language the user writes in; if unclear, use this language.)\n\n${SYSTEM_PROMPT}${contextBlock}${storedContext}\n\n---\nConversation:\n${history}\n\nVeritas Guide:`,
         model: "claude_sonnet_4_6",
       });
       const reply = typeof res === "string" ? res : (res?.text || "The Lord is with you, beloved. Please try again in a moment.");

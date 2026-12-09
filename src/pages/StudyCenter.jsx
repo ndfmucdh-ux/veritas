@@ -12,6 +12,7 @@ import useSmoothNavigate from "@/hooks/useSmoothNavigate";
 import { base44 } from "@/api/base44Client";
 import { BIBLE_BOOKS, getTranslatedBookName } from "@/lib/bibleData";
 import { useLang } from "@/lib/LanguageContext";
+import { aiLangInstruction } from "@/lib/aiLanguage";
 import StudyDropdown from "@/components/reader/StudyDropdown";
 import { listRecentReflections } from "@/lib/services/audioReflectionService";
 import NotesArchive from "@/components/study/NotesArchive";
@@ -75,7 +76,7 @@ export default function StudyCenter() {
     setExplainResult(null);
     try {
       const res = await base44.integrations.Core.InvokeLLM({
-        prompt: `Provide a concise theological summary (3-4 sentences) of "${explainVerse}" from the Bible. Include: 1) Historical/cultural context, 2) Key theological meaning, 3) How it fits in the broader biblical narrative. Be scholarly but accessible.`,
+        prompt: `${aiLangInstruction(lang)} Provide a concise theological summary (3-4 sentences) of "${explainVerse}" from the Bible. Include: 1) Historical/cultural context, 2) Key theological meaning, 3) How it fits in the broader biblical narrative. Be scholarly but accessible.`,
       });
       setExplainResult(typeof res === "string" ? res : res?.text || "");
     } finally {

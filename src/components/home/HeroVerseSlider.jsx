@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Share2, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { aiLangName } from "@/lib/aiLanguage";
 import { useLang } from "@/lib/LanguageContext";
 import { toEnglishBookName, DEFAULT_TRANSLATION_BY_LANG } from "@/lib/bibleData";
 
@@ -97,7 +98,7 @@ export default function HeroVerseSlider() {
 
     // Generate 3 unique daily verses from AI using the date as seed.
     // THEME_PHOTOS / FALLBACK_PHOTO_POOL are module constants (see top of file).
-    const langLabel = lang === "es" ? "Spanish" : "English";
+    const langLabel = aiLangName(lang);
     base44.integrations.Core.InvokeLLM({
       prompt: `Today is ${today}. Generate exactly 3 different, meaningful Bible verses for a daily slider in ${langLabel}. 
 IMPORTANT: Each verse MUST have a DIFFERENT theme — choose 3 DISTINCT themes from this list: hope, faith, love, peace, strength, wisdom, grace, joy, courage, purpose. Never repeat a theme.

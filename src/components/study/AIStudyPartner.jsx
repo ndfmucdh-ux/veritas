@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Loader2, BookOpen, ChevronDown, ChevronUp, MessageCircle, Send } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useLang } from "@/lib/LanguageContext";
+import { aiLangInstruction } from "@/lib/aiLanguage";
 import { LoadingState } from "@/components/ui/states";
 
 export default function AIStudyPartner() {
@@ -15,9 +16,7 @@ export default function AIStudyPartner() {
   const [followUpLoading, setFollowUpLoading] = useState(false);
   const [followUpResult, setFollowUpResult] = useState(null);
 
-  const langInst = lang === "es"
-    ? "Respond entirely in Spanish. Use 'Padre' instead of 'Dios' in narrative text."
-    : "Respond in English.";
+  const langInst = aiLangInstruction(lang) + (lang === "es" ? " Use 'Padre' instead of 'Dios' in narrative text." : "");
 
   const analyze = async () => {
     if (!query.trim()) return;

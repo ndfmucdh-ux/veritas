@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { LANG_NAME } from '../../shared/bibleLocale.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -9,7 +10,8 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { recentlyReadBooks, lastNDays = 7 } = body;
+    const { recentlyReadBooks, lastNDays = 7, language = 'en' } = body;
+    const langName = LANG_NAME[language] || 'English';
 
     if (!recentlyReadBooks || recentlyReadBooks.length === 0) {
       return Response.json({ error: 'No reading history provided' }, { status: 400 });
@@ -53,7 +55,7 @@ Deno.serve(async (req) => {
     const uniqueThemes = [...new Set(themes)].slice(0, 3);
 
     // Generate personalized devotional using AI
-    const prompt = `Create a personalized daily devotional for a reader who has recently been studying: ${recentlyReadBooks.join(', ')}.
+    const prompt = `Write EVERYTHING in ${langName} (title, verse reference with the book name in ${langName}, reflection, application, prayer). Create a personalized daily devotional for a reader who has recently been studying: ${recentlyReadBooks.join(', ')}.
 
 The devotional should focus on these themes: ${uniqueThemes.join(', ')}.
 

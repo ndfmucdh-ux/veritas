@@ -5,10 +5,15 @@ import { base44 } from "@/api/base44Client";
  * Both GuidedReflection AND DevotionalPanel (mood panel) call invokeReflection —
  * there is no separate generation path anywhere else.
  */
+import { aiLangInstruction } from "@/lib/aiLanguage";
+
 export const invokeReflection = (params) => base44.integrations.Core.InvokeLLM(params);
 
-export const langInstruction = (isEs) =>
-  isEs ? "Respond entirely in Spanish." : "Respond in English.";
+// Uses the app language (en, es, fr, pt, de); isEs is kept for older callers.
+export const langInstruction = (isEs) => {
+  const lang = localStorage.getItem("veritas_lang") || (isEs ? "es" : "en");
+  return aiLangInstruction(lang);
+};
 
 // Used by GuidedReflection — plain-text single question.
 export async function generateGuidedQuestion({ book, chapter, verses, isEs }) {
