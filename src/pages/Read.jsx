@@ -91,6 +91,7 @@ export default function Read() {
   const [sidePanelVerse, setSidePanelVerse] = useState(null);
   const [showFolderModal, setShowFolderModal] = useState(false);
   const [jumpedVerse, setJumpedVerse] = useState(null);
+  const [playingVerse, setPlayingVerse] = useState(null);
   const [devotionalVerse, setDevotionalVerse] = useState(null);
   const [showReflection, setShowReflection] = useState(false);
   const navigate = useSmoothNavigate();
@@ -113,6 +114,16 @@ export default function Read() {
     loadChapter();
     loadAnnotations();
   }, [book, chapter, translation]);
+
+  // Keep the verse being read aloud in view, also when the app returns from the background
+  useEffect(() => {
+    if (!playingVerse) return;
+    const scrollToPlaying = () => document.getElementById(`verse-${playingVerse}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    scrollToPlaying();
+    const onVisible = () => { if (document.visibilityState === "visible") setTimeout(scrollToPlaying, 150); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [playingVerse]);
 
   // Auto-scroll + glow when coming from VOTD / plans / devotionals via ?verse=N
   useEffect(() => {
@@ -381,7 +392,7 @@ export default function Read() {
                     onOpenNote={(verseData) => setSidePanelVerse(verseData)}
                     selectionMode={selectionMode}
                     isSelected={selectedVerses.has(v.verse)}
-                    isJumped={jumpedVerse === v.verse}
+                    isJumped={jumpedVerse === v.verse || playingVerse === v.verse}
                     onToggleSelect={toggleVerseSelection}
                   />
                 </div>
@@ -473,7 +484,7 @@ export default function Read() {
 
       {/* Chapter Audio Player */}
       {!loading && verses.length > 0 && (
-        <ChapterAudioPlayer book={book} chapter={chapter} translation={translation} verses={verses} onNavigate={handleNavigate} />
+        <ChapterAudioPlayer book={book} chapter={chapter} translation={translation} verses={verses} onNavigate={handleNavigate} onVerseChange={setPlayingVerse} />
       )}
 
       {/* Scroll to top */}

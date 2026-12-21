@@ -17,7 +17,7 @@ const CONTINUE_KEY = "veritas_audio_continue";
 const ARTWORK = "https://media.base44.com/images/public/69f67135f4b5e8717434ca7b/fd35789be_IMG_1831.jpeg";
 let advancing = false; // true while moving on to the next chapter automatically
 
-export default function ChapterAudioPlayer({ book, chapter, translation, verses, onNavigate }) {
+export default function ChapterAudioPlayer({ book, chapter, translation, verses, onNavigate, onVerseChange }) {
   const { lang } = useLang();
   const isEs = lang === "es";
   // Book name follows the CONTENT translation language (BTX3 → "Juan", KJV → "John")
@@ -220,6 +220,15 @@ export default function ChapterAudioPlayer({ book, chapter, translation, verses,
     return () => ["play", "pause", "nexttrack", "previoustrack"].forEach(n => ms.setActionHandler(n, null));
   }, []);
 
+  // Tell the reader which verse is being read so it can highlight and scroll to it
+  useEffect(() => {
+    onVerseChange?.(playing ? verses?.[currentVerse]?.verse ?? null : null);
+  }, [playing, currentVerse, verses]);
+  useEffect(() => () => onVerseChange?.(null), []);
+
+  // Speed applies to the clip that is already playing
+  useEffect(() => { if (audioRef.current) audioRef.current.playbackRate = speed; }, [speed]);
+
   const progress = verses?.length ? (currentVerse / verses.length) * 100 : 0;
 
   // Rendered on document.body so no animated/transformed ancestor can move or hide the fixed icon
@@ -325,7 +334,7 @@ export default function ChapterAudioPlayer({ book, chapter, translation, verses,
       <motion.button
         whileTap={{ scale: 0.95 }}
         {...drag.handleProps}
-        onClick={drag.onTap(() => { setOpen(v => !v); if (open && playing) userStop(); })}
+        onClick={drag.onTap(() => setOpen(v => !v))}
         aria-label={isEs ? "Escuchar Capítulo" : "Listen to Chapter"}
         className={`flex items-center gap-2 h-12 rounded-full justify-center ${open ? "w-full px-4 rounded-2xl" : playing ? "px-4" : "w-12"}`}
         style={{
