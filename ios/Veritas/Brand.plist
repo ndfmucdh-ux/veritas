@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>appUrl</key>
+	<string>https://luxveritas.app</string>
+	<key>backgroundColor</key>
+	<string>#070707</string>
+	<key>name</key>
+	<string>Veritas</string>
+	<key>pushApiUrl</key>
+	<string>https://app.base44.com</string>
+	<key>pushAppId</key>
+	<string>69f67135f4b5e8717434ca7b</string>
+	<key>pushRegistrationMode</key>
+	<string>base44</string>
+</dict>
+</plist>
