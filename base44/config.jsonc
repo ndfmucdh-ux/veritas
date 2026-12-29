@@ -1,5 +1,5 @@
 {
-  "name": "New App",
+  "name": "Lux Veritas",
   "site": {
     "installCommand": "npm install",
     "buildCommand": "npm run build",

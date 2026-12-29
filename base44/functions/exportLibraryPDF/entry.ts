@@ -7,6 +7,12 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
+    const body = await req.json().catch(() => ({}));
+    const prefsList = await base44.entities.UserPreferences.list('-updated_date', 1).catch(() => []);
+    const lang = String(body.language || prefsList?.[0]?.language || 'en').toLowerCase();
+    const es = lang === 'es';
+    const locale = es ? 'es-MX' : 'en-US';
+
     const [bookmarks, highlights, notes] = await Promise.all([
       base44.entities.Bookmark.list('-created_date', 100),
       base44.entities.UserHighlight.list('-created_date', 100),
@@ -43,12 +49,12 @@ Deno.serve(async (req) => {
     doc.setFontSize(14);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(200, 200, 220);
-    doc.text('Las Sagradas Escrituras — Mi Biblioteca Personal', pageW / 2, 74, { align: 'center' });
+    doc.text(es ? 'Las Sagradas Escrituras - Mi Biblioteca Personal' : 'Sacred Scriptures - My Personal Library', pageW / 2, 74, { align: 'center' });
 
     doc.setFontSize(10);
     doc.setTextColor(120, 120, 150);
     doc.text(user.full_name || user.email, pageW / 2, 86, { align: 'center' });
-    doc.text(new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' }), pageW / 2, 93, { align: 'center' });
+    doc.text(new Date().toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' }), pageW / 2, 93, { align: 'center' });
 
     doc.setDrawColor(251, 191, 36);
     doc.setLineWidth(0.5);
@@ -57,9 +63,9 @@ Deno.serve(async (req) => {
     // Stats summary
     const statsY = 115;
     const statItems = [
-      { label: 'Marcadores', count: bookmarks.length },
-      { label: 'Resaltados', count: highlights.length },
-      { label: 'Notas', count: notes.length },
+      { label: es ? 'Marcadores' : 'Bookmarks', count: bookmarks.length },
+      { label: es ? 'Resaltados' : 'Highlights', count: highlights.length },
+      { label: es ? 'Notas' : 'Notes', count: notes.length },
     ];
     statItems.forEach((s, i) => {
       const sx = margin + 30 + i * 50;
@@ -110,12 +116,12 @@ Deno.serve(async (req) => {
 
     // ── BOOKMARKS ──
     if (bookmarks.length > 0) {
-      sectionTitle('✦ Marcadores de Versículos', 40, 50, 90);
+      sectionTitle(es ? '* Marcadores de Versiculos' : '* Verse Bookmarks', 40, 50, 90);
       bookmarks.forEach(bm => {
         itemBox([
           bm.verse_ref || '',
           bm.label || bm.translation || '',
-          new Date(bm.created_date).toLocaleDateString('es-MX', { month: 'short', day: 'numeric', year: 'numeric' }),
+          new Date(bm.created_date).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' }),
         ], 251, 191, 36);
       });
       y += 6;
@@ -124,14 +130,14 @@ Deno.serve(async (req) => {
     // ── HIGHLIGHTS ──
     if (highlights.length > 0) {
       checkPage(20);
-      sectionTitle('✦ Versículos Resaltados', 0, 80, 100);
+      sectionTitle(es ? '* Versiculos Resaltados' : '* Highlighted Verses', 0, 80, 100);
       highlights.forEach(hl => {
         const colorMap = { yellow: [251, 191, 36], cyan: [0, 229, 255], purple: [167, 139, 250], green: [52, 211, 153], red: [248, 113, 113] };
         const [r, g, b] = colorMap[hl.color] || [251, 191, 36];
         itemBox([
           hl.verse_ref || '',
-          `Color: ${hl.color || ''}  ·  ${hl.translation || 'KJV'}`,
-          new Date(hl.created_date).toLocaleDateString('es-MX', { month: 'short', day: 'numeric', year: 'numeric' }),
+          `Color: ${hl.color || ''}  |  ${hl.translation || 'KJV'}`,
+          new Date(hl.created_date).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' }),
         ], r, g, b);
       });
       y += 6;
@@ -140,7 +146,7 @@ Deno.serve(async (req) => {
     // ── NOTES ──
     if (notes.length > 0) {
       checkPage(20);
-      sectionTitle('✦ Notas Personales', 70, 40, 120);
+      sectionTitle(es ? '* Notas Personales' : '* Personal Notes', 70, 40, 120);
       notes.forEach(note => {
         const noteLines = doc.splitTextToSize(note.note_text || '', contentW - 10);
         const boxH = (3 + noteLines.length) * 6 + 10;
@@ -157,7 +163,7 @@ Deno.serve(async (req) => {
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(190, 190, 200);
         doc.text(noteLines, margin + 5, y + 14);
-        const dateStr = new Date(note.created_date).toLocaleDateString('es-MX', { month: 'short', day: 'numeric', year: 'numeric' });
+        const dateStr = new Date(note.created_date).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
         doc.setTextColor(90, 90, 110);
         doc.text(dateStr, margin + 5, y + boxH - 4);
         y += boxH + 4;
@@ -171,7 +177,7 @@ Deno.serve(async (req) => {
       doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(80, 80, 100);
-      doc.text(`VERITAS · Las Sagradas Escrituras`, margin, pageH - 8);
+      doc.text(es ? 'LUX VERITAS - Las Sagradas Escrituras' : 'LUX VERITAS - Sacred Scriptures', margin, pageH - 8);
       doc.text(`${p} / ${totalPages}`, pageW - margin, pageH - 8, { align: 'right' });
     }
 

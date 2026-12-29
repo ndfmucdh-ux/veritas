@@ -30,7 +30,7 @@
         "run_function": {
           "call": "invoke_backend_function",
           "with": {
-            "function_name": "weeklyEmailReport",
+            "function_name": "weeklyPrayerDigest",
             "args": {}
           },
           "then": "end"
@@ -39,6 +39,6 @@
     ]
   },
   "x-base44-migrated-from-automation": {
-    "legacy_payload_function": "weeklyEmailReport"
+    "legacy_payload_function": "weeklyPrayerDigest"
   }
 }

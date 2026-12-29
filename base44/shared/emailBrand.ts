@@ -4,21 +4,39 @@
 
 export const APP_URL = "https://luxveritas.app";
 export const APP_HOST = "luxveritas.app";
+export const APP_SCHEME = "veritas://";
+export const APP_STORE_URL = "https://apps.apple.com/app/id6850991536";
 export const BRAND = "Veritas";
 export const FROM_NAME = "Veritas";
 export const LOGO = "https://media.base44.com/images/public/69f67135f4b5e8717434ca7b/fd35789be_IMG_1831.jpeg";
 const GOLD = "#d9b77e";
 
-// Real links into the app (the app uses normal paths, never "#/").
-export const appLink = (path = "/") => `${APP_URL}${path.startsWith("/") ? path : `/${path}`}`;
+// Real links into the Lux Veritas iOS app (appends open_app=1 so iOS hands off straight to veritas:// native app!)
+export const appLink = (path = "/") => {
+  const clean = path.startsWith("/") ? path : `/${path}`;
+  const sep = clean.includes("?") ? "&" : "?";
+  return `${APP_URL}${clean}${sep}open_app=1`;
+};
+export const nativeAppLink = (url: string) => {
+  try {
+    const u = new URL(url, APP_URL);
+    u.searchParams.delete("open_app");
+    const rel = u.pathname.replace(/^\/+/, "") || "home";
+    const qs = u.searchParams.toString();
+    return `${APP_SCHEME}${rel}${qs ? `?${qs}` : ""}`;
+  } catch {
+    return `${APP_SCHEME}home`;
+  }
+};
 export const readLink = (book?: string, chapter?: number | string, verse?: number | string, translation?: string) => {
   const q = new URLSearchParams();
   if (book) q.set("book", book);
   if (chapter) q.set("chapter", String(chapter));
   if (verse) q.set("verse", String(verse));
   if (translation) q.set("translation", translation);
+  q.set("open_app", "1");
   const s = q.toString();
-  return appLink(`/read${s ? `?${s}` : ""}`);
+  return `${APP_URL}/read${s ? `?${s}` : ""}`;
 };
 
 export const esc = (v: unknown) => String(v ?? "")
@@ -63,6 +81,13 @@ const SENT: Record<string, string> = {
 const MANAGE: Record<string, string> = {
   en: "Manage reminders", es: "Administrar recordatorios", fr: "Gérer les rappels", pt: "Gerenciar lembretes", de: "Erinnerungen verwalten",
 };
+const OPEN_APP_LABEL: Record<string, string> = {
+  en: "Open directly in the Lux Veritas App",
+  es: "Abrir directamente en la App Lux Veritas",
+  fr: "Ouvrir directement dans l'application Lux Veritas",
+  pt: "Abrir diretamente no aplicativo Lux Veritas",
+  de: "Direkt in der Lux Veritas App öffnen",
+};
 
 // Table layout so it renders in Gmail, Apple Mail and Outlook; bgcolor fallbacks keep dark mode readable.
 export function renderEmail(o: EmailOptions): string {
@@ -88,7 +113,8 @@ export function renderEmail(o: EmailOptions): string {
 <tr><td align="center" style="padding:0 24px;"><div style="margin-top:-46px;display:inline-block;background:#14110c;border:3px solid ${GOLD};border-radius:50%;padding:3px;"><img src="${LOGO}" alt="${BRAND}" width="78" height="78" style="display:block;border-radius:50%;"></div></td></tr>
 <tr><td align="center" style="padding:16px 24px 18px;font-family:${sans};font-size:12px;font-weight:bold;letter-spacing:4px;text-transform:uppercase;color:${GOLD};">${esc(o.chip)}</td></tr>
 ${title}${card}${note}
-<tr><td align="center" style="padding:6px 24px 30px;"><a href="${esc(o.cta.url)}" style="display:inline-block;background:${GOLD};background-image:linear-gradient(135deg,#c9a45f,#f0d9a6);color:#1a1408;font-family:${sans};font-size:16px;font-weight:bold;padding:16px 40px;border-radius:40px;text-decoration:none;">${esc(o.cta.label)} &rarr;</a></td></tr>
+<tr><td align="center" style="padding:6px 24px 12px;"><a href="${esc(o.cta.url)}" style="display:inline-block;background:${GOLD};background-image:linear-gradient(135deg,#c9a45f,#f0d9a6);color:#1a1408;font-family:${sans};font-size:16px;font-weight:bold;padding:16px 40px;border-radius:40px;text-decoration:none;">${esc(o.cta.label)} &rarr;</a></td></tr>
+<tr><td align="center" style="padding:0 24px 26px;"><a href="${esc(nativeAppLink(o.cta.url))}" style="font-family:${sans};font-size:13px;color:${GOLD};text-decoration:underline;">${esc(OPEN_APP_LABEL[lang] || OPEN_APP_LABEL.en)}</a> &middot; <a href="${APP_STORE_URL}" style="font-family:${sans};font-size:13px;color:#8d836f;text-decoration:underline;">App Store</a></td></tr>
 <tr><td align="center" style="padding:24px 24px 28px;border-top:1px solid #2a2216;"><img src="${LOGO}" alt="${BRAND}" width="44" height="44" style="display:inline-block;border-radius:50%;border:2px solid #4a3b22;"><div style="font-family:${sans};font-size:14px;color:#a39880;margin-top:12px;"><b>${BRAND}</b> &mdash; ${esc(o.footerTag)}</div><div style="margin-top:6px;"><a href="${APP_URL}" style="font-family:${sans};font-size:14px;color:${GOLD};text-decoration:none;">${APP_HOST}</a></div><div style="font-family:${sans};font-size:12px;color:#6f664f;margin-top:10px;">${esc(o.sentLine || SENT[lang] || SENT.en)} &middot; &copy; ${year} ${BRAND}</div><div style="margin-top:8px;"><a href="${appLink("/notification-studio")}" style="font-family:${sans};font-size:12px;color:#8d836f;text-decoration:underline;">${esc(o.manageLabel || MANAGE[lang] || MANAGE.en)}</a></div></td></tr>
 </table></td></tr></table></body></html>`;
 }

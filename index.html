@@ -41,11 +41,26 @@
       }
       ::view-transition-group(*) { animation-duration: 180ms; }
     </style>
-    <link rel="icon" type="image/svg+xml" href="https://base44.com/logo_v2.svg" />
+    <link rel="icon" type="image/jpeg" href="https://media.base44.com/images/public/69f67135f4b5e8717434ca7b/fd35789be_IMG_1831.jpeg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-itunes-app" content="app-id=6850991536" />
+    <script>
+      (function () {
+        try {
+          var p = new URLSearchParams(location.search);
+          var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          if (p.get('open_app') === '1' && isIOS) {
+            p.delete('open_app');
+            var cleanPath = location.pathname.replace(/^\/+/, '') || 'home';
+            var q = p.toString();
+            location.href = 'veritas://' + cleanPath + (q ? '?' + q : '');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="manifest" href="/manifest.json" />
-    <title>Veritas — Know the Truth. Live the Truth.</title>
-    <meta name="description" content="Veritas — The most beautiful Bible app. Read, search, highlight and study Scripture with daily devotionals, reading plans, and gamified growth." />
+    <title>Lux Veritas — Know the Truth. Live the Truth.</title>
+    <meta name="description" content="Lux Veritas — Illuminated Sacred Scriptures study. Read, search, highlight and study Scripture with daily devotionals, Hebrew & Greek word studies, and reading plans." />
     <meta name="theme-color" content="#f7f3ee" />
     <meta name="color-scheme" content="dark light" />
   </head>

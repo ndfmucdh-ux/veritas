@@ -13,7 +13,7 @@ const PUSH_TEMPLATES = [
   { id: "streaking", title: "🔥 {streak_days}-day streak, {name}!", body: 'You\'re on fire. Today\'s verse: "{verse_excerpt}" — {ref}' },
   { id: "personal_invitation", title: "🌅 Your daily word is ready", body: '"{verse_excerpt}"\n— {ref} · Tap to open your full devotional.' },
   { id: "evening_peace", title: "🌙 Evening peace, {name}", body: 'Before you rest: "{verse_excerpt}" — {ref}\n\nReflect & rest in His word.' },
-  { id: "new_believer", title: "✝️ God\'s word for you today", body: '"{verse_excerpt}"\n— {ref}\n\nEvery day in the Word is a step closer to Him.' },
+  { id: "new_believer", title: "✝️ The Father\'s Word for you today", body: '"{verse_excerpt}"\n— {ref}\n\nEvery day in the Word is a step closer to Him.' },
   { id: "deep_study", title: "🧠 Today\'s verse to study", body: '"{verse_excerpt}" — {ref}\n\nOpen Study Center to go deeper. 📚' },
 ];
 

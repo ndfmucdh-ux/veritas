@@ -1,4 +1,7 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+
+const esc = (v: unknown) => String(v ?? "")
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 Deno.serve(async (req) => {
   try {
@@ -7,7 +10,9 @@ Deno.serve(async (req) => {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await req.json().catch(() => ({}));
-    const { format = "email", send_to_email } = body;
+    const { format = "email" } = body;
+    // Security: Always deliver exports strictly to the authenticated user's own email (prevents arbitrary spam relay)
+    const targetEmail = user.email;
 
     // Fetch all user data in parallel
     const [notes, highlights, prayers, bookmarks, xp] = await Promise.all([
@@ -27,7 +32,7 @@ Deno.serve(async (req) => {
     const highlightRefs = [...new Set(highlights.map(h => h.verse_ref))].slice(0, 30).join(", ");
 
     const aiSummary = await base44.integrations.Core.InvokeLLM({
-      prompt: `You are a compassionate spiritual director reviewing someone's Bible study journey.
+      prompt: `You are a compassionate spiritual director reviewing someone's Sacred Scriptures study journey. Always say "the Father" instead of "God" and "Sacred Scriptures" instead of "Bible" in your prose (never alter verbatim Scripture quotes).
 
 User: ${name}
 Level: ${xpRecord.level || "Seeker"} | Streak: ${xpRecord.streak_days || 0} days | XP: ${xpRecord.total_xp || 0}
@@ -67,14 +72,14 @@ Keep it personal, warm, and pastoral — not clinical.`,
 
     const notesHtml = notes.slice(0, 50).map(n => `
       <div style="border-left:3px solid #a78bfa44;padding:14px 16px;margin-bottom:12px;background:rgba(167,139,250,0.04);border-radius:0 12px 12px 0;">
-        <div style="font-family:Cinzel,serif;font-size:11px;letter-spacing:0.15em;color:#a78bfa;margin-bottom:6px;">${n.verse_ref || "Note"} · ${toDate(n.created_date)}</div>
-        <div style="font-family:Inter,sans-serif;font-size:14px;color:rgba(255,255,255,0.75);line-height:1.7;">${n.note_text || ""}</div>
+        <div style="font-family:Cinzel,serif;font-size:11px;letter-spacing:0.15em;color:#a78bfa;margin-bottom:6px;">${esc(n.verse_ref || "Note")} · ${esc(toDate(n.created_date))}</div>
+        <div style="font-family:Inter,sans-serif;font-size:14px;color:rgba(255,255,255,0.75);line-height:1.7;">${esc(n.note_text || "")}</div>
       </div>`).join("");
 
     const highlightsHtml = highlights.slice(0, 50).map(h => {
       const colors = { yellow: "#fbbf24", cyan: "#00f5ff", purple: "#a78bfa", green: "#34d399", red: "#f87171" };
       const c = colors[h.color] || "#fbbf24";
-      return `<span style="display:inline-block;font-family:Cinzel,serif;font-size:11px;padding:4px 12px;border-radius:999px;background:${c}18;border:1px solid ${c}44;color:${c};margin:3px;">${h.verse_ref}</span>`;
+      return `<span style="display:inline-block;font-family:Cinzel,serif;font-size:11px;padding:4px 12px;border-radius:999px;background:${c}18;border:1px solid ${c}44;color:${c};margin:3px;">${esc(h.verse_ref)}</span>`;
     }).join("");
 
     const prayersHtml = prayers.slice(0, 30).map(p => {
@@ -83,11 +88,11 @@ Keep it personal, warm, and pastoral — not clinical.`,
       return `
       <div style="border-left:3px solid ${c}44;padding:14px 16px;margin-bottom:12px;background:${c}07;border-radius:0 12px 12px 0;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-          <span style="font-family:Cinzel,serif;font-size:10px;letter-spacing:0.12em;color:${c};text-transform:capitalize;">${p.mood || "prayer"}</span>
-          ${p.verse_ref ? `<span style="font-family:Inter,sans-serif;font-size:10px;color:rgba(255,255,255,0.25);">· ${p.verse_ref}</span>` : ""}
-          <span style="font-family:Inter,sans-serif;font-size:10px;color:rgba(255,255,255,0.2);margin-left:auto;">${toDate(p.created_date)}</span>
+          <span style="font-family:Cinzel,serif;font-size:10px;letter-spacing:0.12em;color:${c};text-transform:capitalize;">${esc(p.mood || "prayer")}</span>
+          ${p.verse_ref ? `<span style="font-family:Inter,sans-serif;font-size:10px;color:rgba(255,255,255,0.25);">· ${esc(p.verse_ref)}</span>` : ""}
+          <span style="font-family:Inter,sans-serif;font-size:10px;color:rgba(255,255,255,0.2);margin-left:auto;">${esc(toDate(p.created_date))}</span>
         </div>
-        <div style="font-family:'Playfair Display',serif;font-size:14px;color:rgba(255,255,255,0.7);line-height:1.75;font-style:italic;">"${p.prayer_text || ""}"</div>
+        <div style="font-family:'Playfair Display',serif;font-size:14px;color:rgba(255,255,255,0.7);line-height:1.75;font-style:italic;">"${esc(p.prayer_text || "")}"</div>
       </div>`;
     }).join("");
 
@@ -96,7 +101,7 @@ Keep it personal, warm, and pastoral — not clinical.`,
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>Veritas · Spiritual Journey Export · ${name}</title>
+<title>Lux Veritas · Spiritual Journey Export · ${esc(name)}</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Playfair+Display:ital,wght@0,400;1,400&family=Inter:wght@300;400;500&display=swap');
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -113,8 +118,8 @@ body{background:#06080f;font-family:Inter,sans-serif;color:rgba(255,255,255,0.85
     </div>
     <div style="font-family:Cinzel,serif;font-size:22px;font-weight:700;color:#fff;letter-spacing:0.18em;margin-top:14px;">VERITAS</div>
     <div style="font-family:Inter,sans-serif;font-size:11px;color:rgba(255,255,255,0.3);letter-spacing:0.2em;text-transform:uppercase;margin-top:4px;">Spiritual Journey Export</div>
-    <div style="font-family:Cinzel,serif;font-size:20px;color:rgba(255,255,255,0.85);margin-top:20px;">${name}</div>
-    <div style="font-family:Inter,sans-serif;font-size:12px;color:rgba(255,255,255,0.35);margin-top:6px;">Exported ${toDate(new Date().toISOString())}</div>
+    <div style="font-family:Cinzel,serif;font-size:20px;color:rgba(255,255,255,0.85);margin-top:20px;">${esc(name)}</div>
+    <div style="font-family:Inter,sans-serif;font-size:12px;color:rgba(255,255,255,0.35);margin-top:6px;">Exported ${esc(toDate(new Date().toISOString()))}</div>
     <div style="display:flex;justify-content:center;gap:20px;margin-top:20px;flex-wrap:wrap;">
       ${[
         { label: "Level", value: xpRecord.level || "Seeker", color: "#FFD700" },
@@ -134,7 +139,7 @@ body{background:#06080f;font-family:Inter,sans-serif;color:rgba(255,255,255,0.85
   <!-- Journey Summary -->
   <div style="margin:28px 28px 0;background:rgba(255,215,0,0.04);border:1px solid rgba(255,215,0,0.15);border-radius:16px;padding:28px;">
     <div style="font-family:Cinzel,serif;font-size:10px;letter-spacing:0.25em;text-transform:uppercase;color:rgba(255,215,0,0.6);margin-bottom:16px;">✦ Your Spiritual Journey · A Personal Reflection</div>
-    <div style="font-family:'Playfair Display',serif;font-size:16px;color:rgba(255,255,255,0.8);line-height:1.85;white-space:pre-line;">${aiSummary}</div>
+    <div style="font-family:'Playfair Display',serif;font-size:16px;color:rgba(255,255,255,0.8);line-height:1.85;white-space:pre-line;">${esc(aiSummary)}</div>
   </div>
 
   ${notes.length > 0 ? `
@@ -162,21 +167,21 @@ body{background:#06080f;font-family:Inter,sans-serif;color:rgba(255,255,255,0.85
   <div style="margin:40px 28px 0;text-align:center;border-top:1px solid rgba(255,255,255,0.05);padding-top:24px;">
     <div style="font-family:Inter,sans-serif;font-size:11px;color:rgba(255,255,255,0.2);line-height:1.8;">
       Thy word is a lamp unto my feet, and a light unto my path — Psalm 119:105<br/>
-      Generated by Veritas Bible App
+      Generated by Lux Veritas · Sacred Scriptures
     </div>
   </div>
 </div>
 </body>
 </html>`;
 
-    if (format === "send_email" && send_to_email) {
+    if (format === "send_email" && targetEmail) {
       await base44.integrations.Core.SendEmail({
-        from_name: "Veritas",
-        to: send_to_email,
-        subject: `✨ ${name}'s Spiritual Journey — Veritas Export`,
-        body: html,
+        from_name: "Lux Veritas",
+        to: targetEmail,
+        subject: `✨ ${name}'s Spiritual Journey — Lux Veritas Export`,
+        html,
       });
-      return Response.json({ success: true, sent_to: send_to_email, summary: aiSummary });
+      return Response.json({ success: true, sent_to: targetEmail, summary: aiSummary });
     }
 
     return Response.json({ html, summary: aiSummary, stats: { notes: notes.length, highlights: highlights.length, prayers: prayers.length, bookmarks: bookmarks.length } });

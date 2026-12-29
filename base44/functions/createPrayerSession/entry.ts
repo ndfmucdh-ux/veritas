@@ -13,7 +13,7 @@ Deno.serve(async (req) => {
       grateful: "expressing gratitude and thanksgiving",
       confessing: "acknowledging shortcomings and seeking forgiveness",
       interceding: "praying for others and their needs",
-      celebrating: "rejoicing and celebrating God's goodness"
+      celebrating: "rejoicing and celebrating the Father's goodness"
     };
 
     const guidedPrayer = await base44.asServiceRole.integrations.Core.InvokeLLM({

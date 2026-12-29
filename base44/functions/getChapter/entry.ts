@@ -238,11 +238,18 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Missing required params' }, { status: 400 });
     }
 
-    const tCode = translation.toUpperCase();
+    const tCode = String(translation).trim().toUpperCase();
+    const chapNum = Number(chapter);
+    if (!BOOK_NUM[book] || !Number.isInteger(chapNum) || chapNum < 1 || chapNum > 150) {
+      return Response.json({ error: 'Invalid book or chapter' }, { status: 400 });
+    }
+    if (!BOLLS_CODE_MAP[tCode] && !HELLOAO_MAP[tCode] && !TRANSLATION_NAMES[tCode]) {
+      return Response.json({ error: 'Unsupported translation code' }, { status: 400 });
+    }
 
     // 1. Check database cache first (no auth needed — service role)
     const dbVerses = await base44.asServiceRole.entities.Verse.filter({
-      translation: tCode, book, chapter: Number(chapter),
+      translation: tCode, book, chapter: chapNum,
     });
     if (dbVerses && dbVerses.length > 0) {
       dbVerses.sort((a, b) => a.verse - b.verse);
@@ -259,9 +266,9 @@ Deno.serve(async (req) => {
     const bollsCode = BOLLS_CODE_MAP[tCode];
     const bookNum = BOOK_NUM[book];
     if (bollsCode && bookNum) {
-      const verses = await fetchFromBolls(bollsCode, bookNum, chapter);
+      const verses = await fetchFromBolls(bollsCode, bookNum, chapNum);
       if (verses && verses.length > 0) {
-        const result = verses.map(v => ({ translation: tCode, book, chapter: Number(chapter), ...v }));
+        const result = verses.map(v => ({ translation: tCode, book, chapter: chapNum, ...v }));
         cacheVerses(result);
         return Response.json({ verses: result, source: 'bolls' });
       }
@@ -271,21 +278,22 @@ Deno.serve(async (req) => {
     const helloaoId = HELLOAO_MAP[tCode];
     const bookId = BOOK_ID_MAP[book];
     if (helloaoId && bookId) {
-      const verses = await fetchFromHelloAO(helloaoId, bookId, chapter);
+      const verses = await fetchFromHelloAO(helloaoId, bookId, chapNum);
       if (verses && verses.length > 0) {
-        const result = verses.map(v => ({ translation: tCode, book, chapter: Number(chapter), ...v }));
+        const result = verses.map(v => ({ translation: tCode, book, chapter: chapNum, ...v }));
         cacheVerses(result);
         return Response.json({ verses: result, source: 'helloao' });
       }
     }
 
-    // 4. LLM fallback — for translations not available on CDNs (ARC, NVT, LSG, NEG1979, DIOD, NRV, RVA2015...)
-    const llmVerses = await fetchFromLLM(base44, tCode, book, chapter);
+    // 4. LLM fallback — require authenticated user to prevent unauthenticated LLM abuse/cache poisoning
+    const authUser = await base44.auth.me().catch(() => null);
+    if (!authUser) {
+      return Response.json({ verses: [], source: 'auth_required' }, { status: 401 });
+    }
+    const llmVerses = await fetchFromLLM(base44, tCode, book, chapNum);
     if (llmVerses && llmVerses.length > 0) {
-      const result = llmVerses.map(v => ({ translation: tCode, book, chapter: Number(chapter), ...v }));
-      // Only permanently cache LLM output if it looks like a COMPLETE chapter
-      // (starts at verse 1). A truncated AI response would otherwise be cached
-      // forever and served to every user as authoritative "database" text.
+      const result = llmVerses.map(v => ({ translation: tCode, book, chapter: chapNum, ...v }));
       const looksComplete = result.some(v => v.verse === 1) && result.length >= 3;
       if (looksComplete) cacheVerses(result);
       return Response.json({ verses: result, source: 'llm', cached: looksComplete });

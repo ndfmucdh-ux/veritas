@@ -1,4 +1,8 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+
+const LANG_NAME: Record<string, string> = {
+  en: "English", es: "Spanish", fr: "French", pt: "Portuguese", de: "German", it: "Italian",
+};
 
 Deno.serve(async (req) => {
   try {
@@ -15,21 +19,18 @@ Deno.serve(async (req) => {
       advanced: "detailed theological analysis with cross-references"
     }[depth] || "overview";
 
-    const languageInstruction = language === "es" 
-      ? "Respond entirely in Spanish."
-      : language === "pt"
-      ? "Respond entirely in Portuguese."
-      : "Respond in English.";
+    const targetLang = LANG_NAME[String(language || "en").toLowerCase()] || "English";
+    const languageInstruction = `Respond entirely in ${targetLang}. Always say "the Father" instead of "God" and "Sacred Scriptures" instead of "Bible" in your own prose (never alter verbatim Scripture quotes).`;
 
     const outline = await base44.asServiceRole.integrations.Core.InvokeLLM({
-      prompt: `Create a comprehensive ${depthDescription} for the Bible book of ${book}. 
+      prompt: `Create a comprehensive ${depthDescription} for the Sacred Scriptures book of ${book}. 
 ${languageInstruction}
 Format as a structured outline with:
 - Main themes (list of 4-6 themes)
 - Key sections (3-5 sections with title, summary, key verses)
 - Theological significance
 
-Make it study-friendly and suitable for personal Bible study. Keep responses concise.`,
+Make it study-friendly and suitable for personal Sacred Scriptures study. Keep responses concise.`,
       model: "claude_sonnet_4_6",
       response_json_schema: {
         type: "object",

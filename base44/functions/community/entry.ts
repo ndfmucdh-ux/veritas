@@ -57,9 +57,22 @@ const ACTIONS: Record<string, (c: any) => Promise<any>> = {
   },
 
   'friends.request': async ({ E, me, body }) => {
-    if (!body.userId || body.userId === me.id) return bad('Invalid user');
-    const target = (await E.User.filter({ id: body.userId }))[0];
-    if (!target) return bad('User not found', 404);
+    let target: any = null;
+    if (body.userId && body.userId !== me.id) {
+      target = (await E.User.filter({ id: body.userId }))[0];
+    } else if (body.target || body.email) {
+      const q = clean(body.target || body.email, 120).toLowerCase();
+      if (q) {
+        const users = await E.User.list('-created_date', 1000);
+        target = users.find((u: any) =>
+          u.id !== me.id && (
+            String(u.email || '').toLowerCase() === q ||
+            String(u.full_name || '').toLowerCase() === q
+          )
+        );
+      }
+    }
+    if (!target || target.id === me.id) return bad('User not found', 404);
     const existing = (await friendships(E, me.id)).find((f: any) => otherSide(f, me.id).userId === target.id);
     if (existing) {
       // They already asked you: asking back simply accepts.
@@ -276,6 +289,29 @@ const ACTIONS: Record<string, (c: any) => Promise<any>> = {
     await E.GroupMember.update(m.id, { completed_chapters: next });
     return { completed: next };
   },
+
+  'report': async ({ base44, E, me, body }) => {
+    const targetId = clean(body.target_id || body.postId || body.targetId, 120);
+    const reason = clean(body.reason || 'inappropriate_content', 240);
+    const details = clean(body.details || '', 1000);
+    const targetType = clean(body.target_type || 'community_post', 60);
+    if (!targetId) return bad('Missing target_id');
+    // Best-effort moderation notification to admins + log record
+    try {
+      const admins = await E.User.filter({ role: 'admin' }, '-created_date', 5);
+      for (const admin of (admins || [])) {
+        if (admin?.email) {
+          await base44.asServiceRole.integrations.Core.SendEmail({
+            to: admin.email,
+            from_name: 'Lux Veritas Safety',
+            subject: `[Moderation Report] ${targetType}: ${reason}`,
+            body: `Reporter: ${me.name} (${me.id})\nTarget: ${targetType} / ${targetId}\nReason: ${reason}\nDetails: ${details || 'None'}`,
+          }).catch(() => {});
+        }
+      }
+    } catch {}
+    return { ok: true, reported: true, target_id: targetId };
+  },
 };
 
 export default async function (req: Request): Promise<Response> {
@@ -287,7 +323,7 @@ export default async function (req: Request): Promise<Response> {
     const handler = ACTIONS[body.action];
     if (!handler) return bad('Unknown action');
     const me = { id: user.id, name: user.full_name || String(user.email).split('@')[0] };
-    const out = await handler({ E: base44.asServiceRole.entities, me, body });
+    const out = await handler({ base44, E: base44.asServiceRole.entities, me, body });
     return out instanceof Response ? out : Response.json(out);
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
