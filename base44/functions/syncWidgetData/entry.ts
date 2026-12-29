@@ -7,7 +7,7 @@ Deno.serve(async (req) => {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const dailyVerses = await base44.entities.DailyVerse.filter({}, '-created_date', 1);
-    const dailyVerse = dailyVerse?.[0];
+    const dailyVerse = dailyVerses?.[0];
 
     if (!dailyVerse) return Response.json({ error: 'No verse available' }, { status: 404 });
 

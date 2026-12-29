@@ -8,12 +8,16 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { planTitle, planDays, calendarType, connectorId } = body;
+    const body = await req.json().catch(() => null);
+    const { planTitle, planDays, calendarType, connectorId } = body || {};
 
-    if (!planTitle || !planDays || !calendarType || !connectorId) {
+    if (!planTitle || !Array.isArray(planDays) || planDays.length === 0 || !calendarType || !connectorId) {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
     }
+    if (calendarType !== 'google') {
+      return Response.json({ error: 'Only Google Calendar sync is supported from backend; use native iOS Calendar export on Apple devices.' }, { status: 400 });
+    }
+    const cappedDays = planDays.slice(0, 90);
 
     // Get the user's calendar connection
     const connection = await base44.asServiceRole.connectors.getCurrentAppUserConnection(connectorId);
@@ -24,15 +28,14 @@ Deno.serve(async (req) => {
     const events = [];
     const startDate = new Date();
 
-    // Create calendar events for each day of the plan
-    for (let i = 0; i < planDays.length; i++) {
-      const day = planDays[i];
+    for (let i = 0; i < cappedDays.length; i++) {
+      const day = cappedDays[i] || {};
       const eventDate = new Date(startDate);
       eventDate.setDate(eventDate.getDate() + i);
 
       const event = {
-        summary: `${planTitle} - Day ${i + 1}: ${day.description}`,
-        description: `Reading plan: ${day.description}\nBooks: ${day.books?.join(', ') || 'N/A'}`,
+        summary: `${String(planTitle).slice(0, 100)} - Day ${i + 1}: ${String(day.description || '').slice(0, 120)}`,
+        description: `Reading plan: ${String(day.description || '')}\nBooks: ${Array.isArray(day.books) ? day.books.join(', ') : 'N/A'}`,
         start: {
           date: eventDate.toISOString().split('T')[0],
         },
@@ -41,28 +44,22 @@ Deno.serve(async (req) => {
         },
       };
 
-      // Create event based on calendar type
-      if (calendarType === 'google') {
-        const res = await fetch(
-          'https://www.googleapis.com/calendar/v3/calendars/primary/events',
-          {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${connection.accessToken}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(event),
-          }
-        );
-
-        if (res.ok) {
-          const created = await res.json();
-          events.push(created.id);
+      const res = await fetch(
+        'https://www.googleapis.com/calendar/v3/calendars/primary/events',
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${connection.accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(event),
+          signal: AbortSignal.timeout(10000),
         }
-      } else if (calendarType === 'apple') {
-        // Apple Calendar uses iCloud/CalDAV - simplified approach
-        // In production, would use proper CalDAV protocol
-        events.push(`apple-event-${i}`);
+      );
+
+      if (res.ok) {
+        const created = await res.json();
+        events.push(created.id);
       }
     }
 

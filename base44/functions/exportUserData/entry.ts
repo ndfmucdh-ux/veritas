@@ -14,13 +14,13 @@ Deno.serve(async (req) => {
     // Security: Always deliver exports strictly to the authenticated user's own email (prevents arbitrary spam relay)
     const targetEmail = user.email;
 
-    // Fetch all user data in parallel
+    // Fetch all user data in parallel, strictly scoped to authenticated user's created_by
     const [notes, highlights, prayers, bookmarks, xp] = await Promise.all([
-      base44.entities.UserNote.list("-created_date", 200).catch(() => []),
-      base44.entities.UserHighlight.list("-created_date", 200).catch(() => []),
-      base44.entities.PrayerJournal.list("-created_date", 100).catch(() => []),
-      base44.entities.Bookmark.list("-created_date", 200).catch(() => []),
-      base44.entities.UserXP.list("-updated_date", 1).catch(() => []),
+      base44.entities.UserNote.filter({ created_by: user.email }, "-created_date", 200).catch(() => []),
+      base44.entities.UserHighlight.filter({ created_by: user.email }, "-created_date", 200).catch(() => []),
+      base44.entities.PrayerJournal.filter({ created_by: user.email }, "-created_date", 100).catch(() => []),
+      base44.entities.Bookmark.filter({ created_by: user.email }, "-created_date", 200).catch(() => []),
+      base44.entities.UserXP.filter({ created_by: user.email }, "-updated_date", 1).catch(() => []),
     ]);
 
     const xpRecord = xp?.[0] || {};

@@ -59,9 +59,10 @@ const ACTIONS: Record<string, (c: any) => Promise<any>> = {
   'friends.request': async ({ E, me, body }) => {
     let target: any = null;
     if (body.userId && body.userId !== me.id) {
-      target = (await E.User.filter({ id: body.userId }))[0];
-    } else if (body.target || body.email) {
-      const q = clean(body.target || body.email, 120).toLowerCase();
+      target = (await E.User.filter({ id: body.userId }).catch(() => []))[0] || null;
+    }
+    if (!target && (body.target || body.email || body.userId)) {
+      const q = clean(body.target || body.email || body.userId, 120).toLowerCase();
       if (q) {
         const users = await E.User.list('-created_date', 1000);
         target = users.find((u: any) =>
@@ -320,7 +321,8 @@ export default async function (req: Request): Promise<Response> {
     const user = await base44.auth.me().catch((e: any) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return bad('Unauthorized', 401);
     const body = await req.json().catch(() => ({}));
-    const handler = ACTIONS[body.action];
+    const action = typeof body?.action === 'string' ? body.action : '';
+    const handler = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : null;
     if (!handler) return bad('Unknown action');
     const me = { id: user.id, name: user.full_name || String(user.email).split('@')[0] };
     const out = await handler({ base44, E: base44.asServiceRole.entities, me, body });

@@ -84,11 +84,20 @@ function parseVerses(data) {
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
-    const body = await req.json();
-    const { book, chapter, translation } = body;
+    const user = await base44.auth.me().catch(() => null);
+    if (!user) {
+      return Response.json({ error: 'Unauthorized', fallback: true }, { status: 401 });
+    }
+    const body = await req.json().catch(() => null);
+    const { book, chapter, translation } = body || {};
 
     if (!book || !chapter || !translation) {
       return Response.json({ error: 'Missing book, chapter, or translation' }, { status: 400 });
+    }
+
+    const chapterNum = Number(chapter);
+    if (!Number.isInteger(chapterNum) || chapterNum < 1 || chapterNum > 150) {
+      return Response.json({ error: 'Invalid chapter number', fallback: true }, { status: 400 });
     }
 
     const apiKey = Deno.env.get('YOUVERSION_API_KEY');
@@ -96,18 +105,18 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'YouVersion API key not configured', fallback: true }, { status: 500 });
     }
 
-    const tCode = translation.toUpperCase();
-    const bibleId = BIBLE_ID_MAP[tCode];
+    const tCode = String(translation).trim().toUpperCase();
+    const bibleId = Object.hasOwn(BIBLE_ID_MAP, tCode) ? BIBLE_ID_MAP[tCode] : null;
     if (!bibleId) {
       return Response.json({ error: `Translation '${tCode}' not mapped`, fallback: true }, { status: 400 });
     }
 
-    const bookUsfm = BOOK_USFM_MAP[book];
+    const bookUsfm = Object.hasOwn(BOOK_USFM_MAP, book) ? BOOK_USFM_MAP[book] : null;
     if (!bookUsfm) {
       return Response.json({ error: `Book '${book}' not recognized`, fallback: true }, { status: 400 });
     }
 
-    const usfm = `${bookUsfm}.${chapter}`;
+    const usfm = `${bookUsfm}.${chapterNum}`;
     const url = `https://nodejs.bible.com/api/bible/chapter.json?id=${bibleId}&osis=${usfm}`;
 
     const res = await fetch(url, {

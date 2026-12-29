@@ -9,12 +9,25 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const { format = 'csv' } = body;
 
-    const allAudio = await base44.entities.BibleAudioProgress.list('-updated_date', 1000);
+    const allAudio = await base44.entities.BibleAudioProgress.filter({ created_by: user.email }, '-updated_date', 1000);
+
+    const csvCell = (val: unknown) => {
+      const s = String(val ?? '');
+      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
 
     if (format === 'csv') {
       const rows = ['Book,Chapter,Translation,Completed,Timestamp (seconds),Date'];
       for (const a of allAudio) {
-        rows.push(`"${a.book}","${a.chapter}","${a.translation}","${a.completed ? 'Yes' : 'No'}","${a.timestamp_seconds || 0}","${(a.updated_date || a.created_date)?.slice(0, 10) || ''}"`);
+        rows.push([
+          csvCell(a.book),
+          csvCell(a.chapter),
+          csvCell(a.translation),
+          csvCell(a.completed ? 'Yes' : 'No'),
+          csvCell(a.timestamp_seconds || 0),
+          csvCell((a.updated_date || a.created_date)?.slice(0, 10) || '')
+        ].join(','));
       }
       const csv = rows.join('\n');
       return new Response(csv, {

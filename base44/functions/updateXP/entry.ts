@@ -21,10 +21,11 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { action } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const action = typeof body?.action === 'string' ? body.action : '';
 
-    // Never trust client-provided XP. Award only fixed server-side values.
-    const XP_BY_ACTION = {
+    // Never trust client-provided XP. Award only fixed server-side values with strict Object.hasOwn check.
+    const XP_BY_ACTION: Record<string, number> = {
       READ_CHAPTER: 10,
       ADD_HIGHLIGHT: 5,
       ADD_BOOKMARK: 5,
@@ -32,7 +33,7 @@ Deno.serve(async (req) => {
       COMPLETE_PLAN_DAY: 25,
       AUDIO_STREAK: 10,
     };
-    const xp_amount = XP_BY_ACTION[action] || 0;
+    const xp_amount = Object.hasOwn(XP_BY_ACTION, action) ? XP_BY_ACTION[action] : 0;
     if (xp_amount <= 0) {
       return Response.json({ error: 'Invalid XP action' }, { status: 400 });
     }
@@ -80,9 +81,7 @@ Deno.serve(async (req) => {
     const newStreak = updates.streak_days || xpRecord.streak_days || 0;
     const STREAK_MILESTONES = [7, 14, 21, 30, 60, 100, 365];
     if (STREAK_MILESTONES.includes(newStreak) && updates.streak_days) {
-      // Call sendMilestoneEmail as service role — fire and forget
-      // Invoked with the signed-in user's own session, so the email goes to this user only.
-      base44.functions.invoke('sendMilestoneEmail', {
+      await base44.functions.invoke('sendMilestoneEmail', {
         streakDays: newStreak,
         preview: false,
         chaptersRead: updates.chapters_read ?? xpRecord.chapters_read ?? 0,

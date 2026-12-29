@@ -121,7 +121,7 @@ export default function AudioDashboard() {
     setBusy(true);
     try {
       const completed = audioHistory.filter(a => a.completed).length;
-      const text = `🎧 I've listened to ${completed} Bible chapters on Veritas with a ${streak}-day streak! Join me: https://app.veritas.com`;
+      const text = `🎧 I've listened to ${completed} Sacred Scriptures chapters on Lux Veritas with a ${streak}-day streak! Join me: https://luxveritas.app`;
       if (navigator.share) await navigator.share({ title: t.s1ShareTitle, text });
       else { await navigator.clipboard.writeText(text); alert(t.s1Copied); }
     } catch {}

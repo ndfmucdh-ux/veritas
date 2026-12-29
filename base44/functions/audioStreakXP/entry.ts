@@ -11,8 +11,8 @@ Deno.serve(async (req) => {
 
     if (!book || !chapter) return Response.json({ error: 'Missing book/chapter' }, { status: 400 });
 
-    // Record audio progress
-    const existing = await base44.entities.BibleAudioProgress.filter({ book, chapter, translation: translation || 'KJV' });
+    // Record audio progress strictly scoped to authenticated user
+    const existing = await base44.entities.BibleAudioProgress.filter({ created_by: user.email, book, chapter, translation: translation || 'KJV' });
     if (existing?.[0]) {
       await base44.entities.BibleAudioProgress.update(existing[0].id, { completed: true });
     } else {
@@ -22,8 +22,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Calculate audio streak
-    const allAudio = await base44.entities.BibleAudioProgress.filter({ completed: true });
+    // Calculate audio streak strictly for this user
+    const allAudio = await base44.entities.BibleAudioProgress.filter({ created_by: user.email, completed: true });
     
     // Get unique dates of completion
     const completedDates = new Set(
@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     else if (streak >= 3) { bonusXP = 25; bonusMessage = "⚡ 3-day audio streak! +25 XP bonus!"; }
     else if (streak >= 2) { bonusXP = 15; bonusMessage = "✨ 2-day streak! Keep it up! +15 XP!"; }
 
-    await base44.functions.invoke('updateXP', { action: 'AUDIO_COMPLETE', xp_amount: bonusXP });
+    await base44.functions.invoke('updateXP', { action: 'AUDIO_STREAK' }).catch(() => {});
 
     return Response.json({ 
       success: true, 

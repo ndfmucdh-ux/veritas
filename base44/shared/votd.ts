@@ -7,11 +7,11 @@ import { bookNameIn, fetchVerseText, textIn } from "./scripture.ts";
 import type { Memo } from "./scripture.ts";
 
 const LABELS: Record<string, Record<string, string>> = {
-  en: { chip: "📖 VERSE OF THE DAY", title: "Verse of the Day", greeting: "Good morning", cta: "Open the Interactive Bible", reflection: "Today's reflection", foot: "Verse of the Day", sent: "Sent automatically each morning", locale: "en-US" },
-  es: { chip: "📖 VERSÍCULO DEL DÍA", title: "Versículo del Día", greeting: "Buenos días", cta: "Abrir Biblia Interactiva", reflection: "Reflexión de hoy", foot: "Versículo del Día", sent: "Enviado automáticamente cada mañana", locale: "es-US" },
-  fr: { chip: "📖 VERSET DU JOUR", title: "Verset du jour", greeting: "Bonjour", cta: "Ouvrir la Bible interactive", reflection: "Réflexion du jour", foot: "Verset du jour", sent: "Envoyé automatiquement chaque matin", locale: "fr-FR" },
-  pt: { chip: "📖 VERSÍCULO DO DIA", title: "Versículo do Dia", greeting: "Bom dia", cta: "Abrir Bíblia Interativa", reflection: "Reflexão de hoje", foot: "Versículo do Dia", sent: "Enviado automaticamente toda manhã", locale: "pt-BR" },
-  de: { chip: "📖 VERS DES TAGES", title: "Vers des Tages", greeting: "Guten Morgen", cta: "Interaktive Bibel öffnen", reflection: "Besinnung für heute", foot: "Vers des Tages", sent: "Jeden Morgen automatisch gesendet", locale: "de-DE" },
+  en: { chip: "📖 VERSE OF THE DAY", title: "Verse of the Day", greeting: "Good morning", cta: "Open Sacred Scriptures", reflection: "Today's reflection", foot: "Verse of the Day", sent: "Sent automatically each morning", locale: "en-US" },
+  es: { chip: "📖 VERSÍCULO DEL DÍA", title: "Versículo del Día", greeting: "Buenos días", cta: "Abrir Sagradas Escrituras", reflection: "Reflexión de hoy", foot: "Versículo del Día", sent: "Enviado automáticamente cada mañana", locale: "es-US" },
+  fr: { chip: "📖 VERSET DU JOUR", title: "Verset du jour", greeting: "Bonjour", cta: "Ouvrir les Saintes Écritures", reflection: "Réflexion du jour", foot: "Verset du jour", sent: "Envoyé automatiquement chaque matin", locale: "fr-FR" },
+  pt: { chip: "📖 VERSÍCULO DO DIA", title: "Versículo do Dia", greeting: "Bom dia", cta: "Abrir Sagradas Escrituras", reflection: "Reflexão de hoje", foot: "Versículo do Dia", sent: "Enviado automaticamente toda manhã", locale: "pt-BR" },
+  de: { chip: "📖 VERS DES TAGES", title: "Vers des Tages", greeting: "Guten Morgen", cta: "Heilige Schrift öffnen", reflection: "Besinnung für heute", foot: "Vers des Tages", sent: "Jeden Morgen automatisch gesendet", locale: "de-DE" },
 };
 
 const todayKey = () => new Date().toISOString().split("T")[0];

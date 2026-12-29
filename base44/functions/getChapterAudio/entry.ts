@@ -18,7 +18,8 @@ Deno.serve(async (req) => {
     const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Sign in to listen' }, { status: 401 });
 
-    const { book, chapter, translation, text, language } = await req.json();
+    const body = await req.json().catch(() => null);
+    const { book, chapter, translation, text, language } = body || {};
     if (!text || typeof text !== 'string' || !book || !chapter || !translation) {
       return Response.json({ error: 'Missing book, chapter, translation or text' }, { status: 400 });
     }
@@ -26,17 +27,17 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'Passage too long' }, { status: 400 });
     }
 
-    const clipKey = await sha256(`${translation}|${VOICE}|${text}`);
+    const clipKey = await sha256(`${translation}|${language || 'auto'}|${VOICE}|${text}`);
     const sr = base44.asServiceRole;
-    const hit = await sr.entities.BibleAudioClip.filter({ clip_key: clipKey }, { limit: 1 });
-    const cached = hit.items?.[0] ?? hit[0];
+    const hit = await sr.entities.BibleAudioClip.filter({ clip_key: clipKey }, '-created_date', 1);
+    const cached = hit?.items?.[0] ?? hit?.[0];
     if (cached) {
       return Response.json({ audio_url: cached.audio_url, narrator: 'Human narrator', cached: true });
     }
 
     console.log('step: gateway');
     const { baseURL, token, headers } = sr.aiGateway.connection();
-    const client = new OpenAI({ baseURL, apiKey: token, defaultHeaders: headers, maxRetries: 0 });
+    const client = new OpenAI({ baseURL, apiKey: token, defaultHeaders: headers, maxRetries: 0, timeout: 25000 });
     const audio = await client.audio.speech.create({
       model: 'gpt_4o_mini_tts',
       input: text,

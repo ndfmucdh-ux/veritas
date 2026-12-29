@@ -10,24 +10,22 @@ Deno.serve(async (req) => {
 
     // Support both entity automation payload and direct invocation
     const entityId = body?.event?.entity_id;
-    let verse_ref, verse_text, highlight_id;
+    let verse_ref, verse_text, ownerEmail;
 
     if (entityId) {
-      // Called from entity automation
       const highlight = body?.data || await base44.asServiceRole.entities.UserHighlight.get?.(entityId);
       if (!highlight) return Response.json({ skipped: true });
       verse_ref = highlight.verse_ref;
-      highlight_id = highlight.id || entityId;
+      ownerEmail = highlight.created_by || body?.data?.created_by;
     } else {
-      // Direct invocation
       const user = await base44.auth.me();
       if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
       verse_ref = body.verse_ref;
       verse_text = body.verse_text;
-      highlight_id = body.highlight_id;
+      ownerEmail = user.email;
     }
 
-    if (!verse_ref) return Response.json({ skipped: "no verse_ref" });
+    if (!verse_ref || !ownerEmail) return Response.json({ skipped: "missing verse_ref or owner" });
 
     // Fetch verse text if not provided
     if (!verse_text) {
@@ -52,15 +50,16 @@ Return ONLY a JSON object like: {"tags": ["faith", "hope"]}`,
     const tags = result?.tags || [];
     if (tags.length === 0) return Response.json({ success: true, tags: [] });
 
-    // Create or update a UserNote with the tags
-    const existingNotes = await base44.asServiceRole.entities.UserNote.filter({ verse_ref }).catch(() => []);
+    // Create or update ONLY this user's UserNote (strictly scoped by created_by!)
+    const existingNotes = await base44.asServiceRole.entities.UserNote.filter({ verse_ref, created_by: ownerEmail }).catch(() => []);
     const tagNote = `[Auto-tags: ${tags.join(', ')}]`;
 
     if (existingNotes?.[0]) {
       const existing = existingNotes[0];
-      if (!existing.note_text?.includes('[Auto-tags:')) {
+      const baseText = String(existing.note_text || '');
+      if (!baseText.includes('[Auto-tags:')) {
         await base44.asServiceRole.entities.UserNote.update(existing.id, {
-          note_text: existing.note_text + '\n' + tagNote
+          note_text: baseText ? `${baseText}\n${tagNote}` : tagNote
         });
       }
     } else {
@@ -68,7 +67,7 @@ Return ONLY a JSON object like: {"tags": ["faith", "hope"]}`,
         verse_ref,
         note_text: tagNote,
         is_private: true,
-        created_by: body?.data?.created_by || undefined
+        created_by: ownerEmail
       });
     }
 

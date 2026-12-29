@@ -45,7 +45,7 @@ async function migrateOneUser(base44, email, startedAt) {
 
   let written = 0;
   for (const interaction of merged.values()) {
-    const data = { is_bookmarked: false, highlight_color: 'none', has_note: false, tags: [], ...interaction };
+    const data = { is_bookmarked: false, highlight_color: 'none', has_note: false, tags: [], created_by: email, ...interaction };
     const existing = interactionMap.get(interaction.verse_key);
     if (existing) await svc.entities.UserVerseInteraction.update(existing.id, data);
     else await svc.entities.UserVerseInteraction.create(data);
@@ -56,6 +56,7 @@ async function migrateOneUser(base44, email, startedAt) {
     const k = sessionKey(email, p.translation, p.book, p.chapter, p.completed_at);
     if (sessionSet.has(k)) continue;
     await svc.entities.ReadingSession.create({
+      created_by: email,
       session_key: k, plan_id: p.plan_id, book: p.book, book_order: BOOK_ORDER[p.book] || 0,
       chapter: p.chapter, translation: p.translation || 'KJV', started_at: p.created_date,
       completed_at: p.completed_at || p.created_date || startedAt, reading_time_seconds: p.reading_time_seconds || 0,

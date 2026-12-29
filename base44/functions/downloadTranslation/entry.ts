@@ -92,11 +92,12 @@ const QUICK_PACK_BOOKS = [
 ];
 
 function cleanBollsText(raw) {
-  let text = raw
+  let text = String(raw ?? "")
+    .replace(/<S>[\s\S]*?<\/S>/gi, "")
     .replace(/<sup[^>]*>.*?<\/sup>/gi, "")
+    .replace(/\[\[[^\]]*\]\]/g, "")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<[^>]+>/g, "")
-    .replace(/\d{3,5}/g, "")
     .replace(/\s{2,}/g, " ")
     .trim();
   const nlIdx = text.indexOf("\n");

@@ -37,15 +37,18 @@ const BOOK_NUM = {
   "3 John":64,"Jude":65,"Revelation":66,
 };
 
-// Clean bolls.life verse text
+// Clean bolls.life verse text WITHOUT ever deleting real Scripture numbers (e.g. 7 days, 12 tribes, 40 days, 5000)
 function cleanBollsText(raw) {
-  let text = raw
+  let text = String(raw ?? "")
+    .replace(/<S>[\s\S]*?<\/S>/gi, "")
     .replace(/<sup[^>]*>[\s\S]*?<\/sup>/gi, "")
+    .replace(/\[\[[^\]]*\]\]/g, "")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<[^>]+>/g, "")
-    .replace(/\b\d{1,5}\b/g, "")
-    .replace(/([a-zA-Z])\d+/g, "$1")
-    .replace(/\d+([a-zA-Z])/g, "$1")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
     .replace(/\s{2,}/g, " ")
     .trim();
 
@@ -233,17 +236,21 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
 
-    const { translation, book, chapter } = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return Response.json({ error: 'Invalid JSON request body' }, { status: 400 });
+    }
+    const { translation, book, chapter } = body;
     if (!translation || !book || !chapter) {
       return Response.json({ error: 'Missing required params' }, { status: 400 });
     }
 
     const tCode = String(translation).trim().toUpperCase();
     const chapNum = Number(chapter);
-    if (!BOOK_NUM[book] || !Number.isInteger(chapNum) || chapNum < 1 || chapNum > 150) {
+    if (!Object.hasOwn(BOOK_NUM, book) || !Number.isInteger(chapNum) || chapNum < 1 || chapNum > 150) {
       return Response.json({ error: 'Invalid book or chapter' }, { status: 400 });
     }
-    if (!BOLLS_CODE_MAP[tCode] && !HELLOAO_MAP[tCode] && !TRANSLATION_NAMES[tCode]) {
+    if (!Object.hasOwn(BOLLS_CODE_MAP, tCode) && !Object.hasOwn(HELLOAO_MAP, tCode) && !Object.hasOwn(TRANSLATION_NAMES, tCode)) {
       return Response.json({ error: 'Unsupported translation code' }, { status: 400 });
     }
 
@@ -256,10 +263,17 @@ Deno.serve(async (req) => {
       return Response.json({ verses: dbVerses, source: 'database' });
     }
 
-    // Helper: write-back fetched verses to DB cache (fire-and-forget)
-    const cacheVerses = (verseRows) => {
+    // Helper: write-back fetched verses to DB cache safely (awaited so Deno doesn't abort write)
+    const cacheVerses = async (verseRows) => {
       if (!verseRows || verseRows.length === 0) return;
-      base44.asServiceRole.entities.Verse.bulkCreate(verseRows).catch(() => {});
+      try {
+        const recheck = await base44.asServiceRole.entities.Verse.filter({
+          translation: tCode, book, chapter: chapNum,
+        });
+        if (!recheck || recheck.length === 0) {
+          await base44.asServiceRole.entities.Verse.bulkCreate(verseRows);
+        }
+      } catch {}
     };
 
     // 2. bolls.life — primary source, no auth needed, covers most translations
@@ -269,7 +283,7 @@ Deno.serve(async (req) => {
       const verses = await fetchFromBolls(bollsCode, bookNum, chapNum);
       if (verses && verses.length > 0) {
         const result = verses.map(v => ({ translation: tCode, book, chapter: chapNum, ...v }));
-        cacheVerses(result);
+        await cacheVerses(result);
         return Response.json({ verses: result, source: 'bolls' });
       }
     }
@@ -281,7 +295,7 @@ Deno.serve(async (req) => {
       const verses = await fetchFromHelloAO(helloaoId, bookId, chapNum);
       if (verses && verses.length > 0) {
         const result = verses.map(v => ({ translation: tCode, book, chapter: chapNum, ...v }));
-        cacheVerses(result);
+        await cacheVerses(result);
         return Response.json({ verses: result, source: 'helloao' });
       }
     }
@@ -295,7 +309,7 @@ Deno.serve(async (req) => {
     if (llmVerses && llmVerses.length > 0) {
       const result = llmVerses.map(v => ({ translation: tCode, book, chapter: chapNum, ...v }));
       const looksComplete = result.some(v => v.verse === 1) && result.length >= 3;
-      if (looksComplete) cacheVerses(result);
+      if (looksComplete) await cacheVerses(result);
       return Response.json({ verses: result, source: 'llm', cached: looksComplete });
     }
 

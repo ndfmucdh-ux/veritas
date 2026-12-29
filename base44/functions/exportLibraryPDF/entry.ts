@@ -14,9 +14,9 @@ Deno.serve(async (req) => {
     const locale = es ? 'es-MX' : 'en-US';
 
     const [bookmarks, highlights, notes] = await Promise.all([
-      base44.entities.Bookmark.list('-created_date', 100),
-      base44.entities.UserHighlight.list('-created_date', 100),
-      base44.entities.UserNote.list('-created_date', 100),
+      base44.entities.Bookmark.filter({ created_by: user.email }, '-created_date', 200),
+      base44.entities.UserHighlight.filter({ created_by: user.email }, '-created_date', 200),
+      base44.entities.UserNote.filter({ created_by: user.email }, '-created_date', 200),
     ]);
 
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });

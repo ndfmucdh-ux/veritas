@@ -43,6 +43,14 @@ export default async function (req: Request): Promise<Response> {
       category: 'transactional',
     });
     if (!ok) return Response.json({ sent: false, error: 'That address could not receive the invitation.' }, { status: 422 });
+    // Persist PlanInvite row so the 24h daily rate limit is strictly enforced
+    await base44.asServiceRole.entities.PlanInvite.create({
+      created_by_id: user.id,
+      created_by: user.email,
+      recipient_email: email,
+      plan_title: planTitle,
+      status: 'sent',
+    }).catch(() => {});
     return Response.json({ sent: true });
   } catch (error) {
     return Response.json({ error: (error as Error).message }, { status: 500 });
